@@ -12,6 +12,7 @@ interface dataInterface {
 	experience: string;
 	description: string;
 	skills: string;
+	similarity?: number;
 }
 
 export const useJobsStore = defineStore('jobs', () => {

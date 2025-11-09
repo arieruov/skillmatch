@@ -27,7 +27,7 @@ async function getMatchOffers() {
 				Authorization: `Bearer ${token}`,
 				'Content-Type': 'application/json',
 			},
-			body: JSON.stringify({ skills: skills.value }),
+			body: JSON.stringify({ skills: skills.value, filterSimZero: true }),
 		});
 
 		const data = await response.json();

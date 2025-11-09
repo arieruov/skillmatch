@@ -6,6 +6,7 @@ interface dataInterface {
 	username: string;
 	email: string;
 	account_type: string;
+	skills: string;
 }
 
 export const useUserStore = defineStore('user', () => {
