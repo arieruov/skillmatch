@@ -11,12 +11,12 @@ import SectionHeader from '@/shared/components/SectionHeader.vue';
 import PasswordInput from '@/features/auth/components/PasswordInput.vue';
 
 const userStore = useUserStore();
-const a = usePublishedJobsStore();
 const token = localStorage.getItem('token');
 const router = useRouter();
 const username = ref(userStore.userData?.username || '');
 const email = ref(userStore.userData?.email || '');
 const password = ref('');
+const skills = ref(userStore.userData?.skills || '');
 
 async function updateProfile() {
 	if (!username.value.trim() || !email.value.trim()) {
@@ -27,6 +27,7 @@ async function updateProfile() {
 	const confirmed = window.confirm(
 		'¿Deseas continuar con la actualización de la información tu cuenta?\n ',
 	);
+
 	if (!confirmed) return;
 
 	try {
@@ -40,20 +41,21 @@ async function updateProfile() {
 				username: username.value,
 				email: email.value,
 				password: password.value,
+				skills: skills.value.toLowerCase().trim(),
 			}),
 		});
 
 		const data = await response.json();
 
 		if (!response.ok) {
-			const error = new Error(data.error || '/user-config: Error al publicar la oferta');
+			const error = new Error(data.error || 'Error al tratar de actualizar la informacion de usuario');
 
 			// @ts-ignore
 			error.validToken = data.validToken;
 			throw error;
 		}
 
-		alert('/user-config: Informacion actualizada exitosamente.');
+		alert('Informacion de usuario actualizada correctamente.');
 		console.log(data.userData);
 		userStore.setUser(data.userData);
 	} catch (error: any) {
@@ -149,6 +151,17 @@ function signOut() {
 							type="email"
 							placeholder="Ingresa tu correo"
 							v-model="email"
+						/>
+					</div>
+
+					<div class="flex flex-col gap-2">
+						<label class="px-1 font-medium text-slate-700" for="skills">Skills</label>
+						<input
+							class="rounded-lg border border-slate-300 px-4 py-3 transition placeholder:text-slate-400 focus:ring-2 focus:ring-violet-400 focus:outline-none"
+							id="skills"
+							type="text"
+							placeholder="Ingresa tus skills"
+							v-model="skills"
 						/>
 					</div>
 

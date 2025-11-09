@@ -14,13 +14,32 @@ const jobsStore = useJobsStore();
 
 onMounted(async () => {
 	try {
-		const response = await fetch(`${import.meta.env.VITE_API_URL}/api/job/getAllOffers`, {
-			headers: {
-				Authorization: `Bearer ${token}`,
-			},
-		});
+		const hasSkills = userStore.userData?.skills ? true : false;
+
+		let response = null;
+
+		if (hasSkills) {
+			response = await fetch(`${import.meta.env.VITE_API_URL}/api/job/matchJobs`, {
+				method: 'POST',
+				headers: {
+					Authorization: `Bearer ${token}`,
+					'Content-Type': 'application/json',
+				},
+				body: JSON.stringify({
+					skills: userStore.userData?.skills,
+					filterSimZero: false,
+				}),
+			});
+		} else {
+			response = await fetch(`${import.meta.env.VITE_API_URL}/api/job/getAllOffers`, {
+				headers: {
+					Authorization: `Bearer ${token}`,
+				},
+			});
+		}
 
 		const data = await response.json();
+		console.log(data);
 
 		if (!response.ok) {
 			const error = new Error(data.error || '/app: Error al traer las ofertas');
@@ -29,7 +48,8 @@ onMounted(async () => {
 			throw error;
 		}
 
-		jobsStore.setJobs(data);
+		// Si tiene skills, matchJobs devuelve { jobs: [...] }, si no, getAllOffers devuelve directamente el array
+		jobsStore.setJobs(hasSkills ? data.jobs : data);
 	} catch (error: any) {
 		if (error.validToken === false) {
 			alert('/publish-offer: Token Invalido');
