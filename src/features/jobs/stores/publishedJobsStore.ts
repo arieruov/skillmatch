@@ -17,7 +17,7 @@ interface dataInterface {
 export const usePublishedJobsStore = defineStore('publishedJobs', () => {
 	const PublishedJobsData = ref<dataInterface[] | null>(null);
 
-	function setJobs(data: dataInterface[]) {
+	function setJobs(data: dataInterface[] | null) {
 		PublishedJobsData.value = data;
 	}
 

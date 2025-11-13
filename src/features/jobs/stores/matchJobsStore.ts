@@ -23,7 +23,7 @@ export const useMatchJobsStore = defineStore('matchJobs', () => {
 		workMode: '',
 	});
 
-	function setJobs(data: dataInterface[]) {
+	function setJobs(data: dataInterface[] | null) {
 		matchJobsData.value = data;
 	}
 

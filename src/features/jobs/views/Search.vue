@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { Search, ArrowDown } from 'lucide-vue-next';
 import { useUserStore } from '@/shared/stores/userStore';
@@ -7,6 +7,7 @@ import { useMatchJobsStore } from '@/features/jobs/stores/matchJobsStore';
 import ScreenLayout from '@/shared/components/ScreenLayout.vue';
 import SectionGroup from '@/shared/components/SectionGroup.vue';
 import JobCard from '@/features/jobs/components/JobCard.vue';
+import EmptyState from '@/shared/components/EmptyState.vue';
 
 const token = localStorage.getItem('token');
 const router = useRouter();
@@ -15,6 +16,7 @@ const userStore = useUserStore();
 const skills = ref('');
 const experience = ref('');
 const workMode = ref('');
+const hasSearched = ref(false);
 
 // Restaurar filtros desde el store al montar el componente
 onMounted(() => {
@@ -23,11 +25,27 @@ onMounted(() => {
 		experience.value = matchJobsStore.searchFilters.experience;
 		workMode.value = matchJobsStore.searchFilters.workMode;
 	}
+
+	// Si hay datos en el store, significa que ya se hizo una búsqueda
+	if (matchJobsStore.matchJobsData && matchJobsStore.matchJobsData.length >= 0) {
+		hasSearched.value = true;
+	}
+});
+
+const showJobs = computed(() => {
+	return Array.isArray(matchJobsStore.matchJobsData) && matchJobsStore.matchJobsData.length > 0;
+});
+
+const showEmptyResults = computed(() => {
+	return hasSearched.value && !showJobs.value;
 });
 
 async function getMatchOffers() {
 	if (!skills.value || skills.value.trim() === '') {
-		alert('Por favor ingresa al menos una habilidad.');
+		// Vaciar el store y resetear el estado de búsqueda
+		matchJobsStore.setJobs(null);
+		matchJobsStore.clearFilters();
+		hasSearched.value = false;
 		return;
 	}
 
@@ -63,6 +81,7 @@ async function getMatchOffers() {
 		}
 
 		matchJobsStore.setJobs(data.jobs);
+		hasSearched.value = true;
 		console.log(data.jobs);
 		console.log(matchJobsStore.matchJobsData);
 	} catch (error: any) {
@@ -164,12 +183,24 @@ async function getMatchOffers() {
 			</div>
 		</form>
 
-		<SectionGroup
-			v-if="
-				Array.isArray(matchJobsStore.matchJobsData) &&
-				matchJobsStore.matchJobsData.length > 0
-			"
-		>
+		<!-- Empty state: Primera vez -->
+		<EmptyState
+			v-if="!hasSearched"
+			icon="search"
+			title="Realiza una búsqueda para ver las ofertas"
+			description="Ingresa las habilidades que posees y opcionalmente filtra por experiencia y modalidad de trabajo."
+		/>
+
+		<!-- Empty state: Sin resultados -->
+		<EmptyState
+			v-else-if="showEmptyResults"
+			icon="empty"
+			title="No se encontraron ofertas"
+			description="No hay ofertas que coincidan con los parámetros de búsqueda. Intenta ajustar los filtros o cambiar las habilidades."
+		/>
+
+		<!-- Resultados -->
+		<SectionGroup v-else-if="showJobs">
 			<JobCard
 				v-for="job in matchJobsStore.matchJobsData"
 				:key="job.id"

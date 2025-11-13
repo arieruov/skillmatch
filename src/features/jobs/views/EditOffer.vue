@@ -1,16 +1,24 @@
 <script setup lang="ts">
-import { onMounted } from 'vue';
+import { onMounted, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { useUserStore } from '@/shared/stores/userStore';
 import { usePublishedJobsStore } from '@/features/jobs/stores/publishedJobsStore';
 import ScreenLayout from '@/shared/components/ScreenLayout.vue';
 import SectionGroup from '@/shared/components/SectionGroup.vue';
 import EditJobCard from '@/features/jobs/components/EditJobCard.vue';
+import EmptyState from '@/shared/components/EmptyState.vue';
 
 const token = localStorage.getItem('token');
 const router = useRouter();
 const userStore = useUserStore();
 const publishedJobsStore = usePublishedJobsStore();
+
+const hasPublishedJobs = computed(() => {
+	return (
+		Array.isArray(publishedJobsStore.PublishedJobsData) &&
+		publishedJobsStore.PublishedJobsData.length > 0
+	);
+});
 
 onMounted(async () => {
 	try {
@@ -53,12 +61,16 @@ onMounted(async () => {
 			<p className="text-slate-600">Selecciona la oferta que quieras editar</p>
 		</div>
 
-		<SectionGroup
-			v-if="
-				Array.isArray(publishedJobsStore.PublishedJobsData) &&
-				publishedJobsStore.PublishedJobsData.length > 0
-			"
-		>
+		<!-- Empty state: Sin ofertas publicadas -->
+		<EmptyState
+			v-if="!hasPublishedJobs"
+			icon="empty"
+			title="No tienes ofertas publicadas"
+			description="Publica tu primera oferta de trabajo para atraer a los mejores candidatos."
+		/>
+
+		<!-- Ofertas publicadas -->
+		<SectionGroup v-else>
 			<EditJobCard
 				v-for="job in publishedJobsStore.PublishedJobsData"
 				:key="job.id"

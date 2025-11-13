@@ -3,12 +3,12 @@ import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { User, TriangleAlert } from 'lucide-vue-next';
 import { useUserStore } from '@/shared/stores/userStore';
-import { usePublishedJobsStore } from '@/features/jobs/stores/publishedJobsStore';
 import ScreenLayout from '@/shared/components/ScreenLayout.vue';
 import SectionGroup from '@/shared/components/SectionGroup.vue';
 import SectionElement from '@/shared/components/SectionElement.vue';
 import SectionHeader from '@/shared/components/SectionHeader.vue';
 import PasswordInput from '@/features/auth/components/PasswordInput.vue';
+import { logout } from '@/shared/utils/auth';
 
 const userStore = useUserStore();
 const token = localStorage.getItem('token');
@@ -48,7 +48,9 @@ async function updateProfile() {
 		const data = await response.json();
 
 		if (!response.ok) {
-			const error = new Error(data.error || 'Error al tratar de actualizar la informacion de usuario');
+			const error = new Error(
+				data.error || 'Error al tratar de actualizar la informacion de usuario',
+			);
 
 			// @ts-ignore
 			error.validToken = data.validToken;
@@ -61,9 +63,7 @@ async function updateProfile() {
 	} catch (error: any) {
 		if (error.validToken === false) {
 			alert('/user-config: Token Invalido');
-			localStorage.removeItem('token');
-			userStore.cleanUser();
-			router.push('/');
+			logout(router);
 		}
 
 		alert(error.message);
@@ -94,15 +94,11 @@ async function deleteUser() {
 		}
 
 		alert(data.message);
-		localStorage.removeItem('token');
-		userStore.cleanUser();
-		router.push('/');
+		logout(router);
 	} catch (error: any) {
 		if (error.validToken === false) {
 			alert('UserConfig: Token Invalido');
-			localStorage.removeItem('token');
-			userStore.cleanUser();
-			router.push('/');
+			logout(router);
 		}
 
 		alert(error.message);
@@ -110,9 +106,7 @@ async function deleteUser() {
 }
 
 function signOut() {
-	localStorage.removeItem('token');
-	userStore.cleanUser();
-	router.replace('/');
+	logout(router);
 }
 </script>
 
