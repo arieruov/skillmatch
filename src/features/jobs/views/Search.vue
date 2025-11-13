@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import { Search } from 'lucide-vue-next';
+import { Search, ArrowDown } from 'lucide-vue-next';
 import { useUserStore } from '@/shared/stores/userStore';
 import { useMatchJobsStore } from '@/features/jobs/stores/matchJobsStore';
 import ScreenLayout from '@/shared/components/ScreenLayout.vue';
@@ -13,6 +13,17 @@ const router = useRouter();
 const matchJobsStore = useMatchJobsStore();
 const userStore = useUserStore();
 const skills = ref('');
+const experience = ref('');
+const workMode = ref('');
+
+// Restaurar filtros desde el store al montar el componente
+onMounted(() => {
+	if (matchJobsStore.searchFilters) {
+		skills.value = matchJobsStore.searchFilters.skills;
+		experience.value = matchJobsStore.searchFilters.experience;
+		workMode.value = matchJobsStore.searchFilters.workMode;
+	}
+});
 
 async function getMatchOffers() {
 	if (!skills.value || skills.value.trim() === '') {
@@ -21,13 +32,25 @@ async function getMatchOffers() {
 	}
 
 	try {
+		// Guardar los filtros en el store antes de hacer la petición
+		matchJobsStore.setFilters({
+			skills: skills.value,
+			experience: experience.value,
+			workMode: workMode.value,
+		});
+
 		const response = await fetch(`${import.meta.env.VITE_API_URL}/api/job/matchJobs`, {
 			method: 'POST',
 			headers: {
 				Authorization: `Bearer ${token}`,
 				'Content-Type': 'application/json',
 			},
-			body: JSON.stringify({ skills: skills.value, filterSimZero: true }),
+			body: JSON.stringify({
+				skills: skills.value,
+				filterSimZero: true,
+				experience: experience.value,
+				workMode: workMode.value,
+			}),
 		});
 
 		const data = await response.json();
@@ -63,26 +86,81 @@ async function getMatchOffers() {
 		</div>
 
 		<form class="mb-8" @submit.prevent="getMatchOffers">
-			<div
-				class="flex gap-4 rounded-lg border border-slate-300 bg-slate-50 p-2 shadow-sm transition hover:shadow-lg"
-			>
-				<div class="relative flex-1">
-					<Search
-						class="absolute top-1/2 left-3 h-5 w-5 -translate-y-1/2 text-slate-400"
-					/>
-					<input
-						class="w-full rounded-md border border-slate-200 bg-slate-50 py-3 pr-4 pl-10 text-slate-700 transition focus:ring-2 focus:ring-violet-400 focus:outline-none"
-						type="text"
-						placeholder="¿Qué habilidades tienes? (ej: Excel, Python, Marketing...)"
-						v-model="skills"
-					/>
-				</div>
-				<button
-					class="flex items-center justify-center rounded-lg bg-violet-600 px-5 py-3 font-semibold text-white shadow transition hover:cursor-pointer hover:bg-violet-700 focus:ring-2 focus:ring-violet-400 focus:outline-none active:bg-violet-800"
-					type="submit"
+			<div class="flex flex-col gap-4">
+				<!-- Search bar -->
+				<div
+					class="flex gap-4 rounded-lg border border-slate-300 bg-slate-50 p-2 shadow-sm transition hover:shadow-lg"
 				>
-					Buscar
-				</button>
+					<div class="relative flex-1">
+						<Search
+							class="absolute top-1/2 left-3 h-5 w-5 -translate-y-1/2 text-slate-400"
+						/>
+						<input
+							class="w-full rounded-md border border-slate-200 bg-slate-50 py-3 pr-4 pl-10 text-slate-700 transition focus:ring-2 focus:ring-violet-400 focus:outline-none"
+							type="text"
+							placeholder="¿Qué habilidades tienes? (ej: Excel, Python, Marketing...)"
+							v-model="skills"
+						/>
+					</div>
+					<button
+						class="flex items-center justify-center rounded-lg bg-violet-600 px-5 py-3 font-semibold text-white shadow transition hover:cursor-pointer hover:bg-violet-700 focus:ring-2 focus:ring-violet-400 focus:outline-none active:bg-violet-800"
+						type="submit"
+					>
+						Buscar
+					</button>
+				</div>
+
+				<!-- Filters -->
+				<div class="flex gap-4">
+					<div class="relative flex-1">
+						<label
+							class="mb-2 block px-1 text-sm font-medium text-slate-700"
+							for="experience"
+						>
+							Nivel de experiencia
+						</label>
+						<select
+							class="w-full appearance-none rounded-lg border border-slate-300 bg-white px-4 py-3 pr-10 text-slate-700 transition hover:cursor-pointer focus:ring-2 focus:ring-violet-400 focus:outline-none"
+							id="experience"
+							v-model="experience"
+						>
+							<option value="">Todos los niveles</option>
+							<option value="Nivel de entrada">Nivel de entrada</option>
+							<option value="Junior">Junior</option>
+							<option value="Intermedio">Intermedio</option>
+							<option value="Senior">Senior</option>
+						</select>
+						<span
+							class="pointer-events-none absolute right-3 bottom-3 flex items-center"
+						>
+							<ArrowDown class="h-5 w-5 text-slate-400" />
+						</span>
+					</div>
+
+					<div class="relative flex-1">
+						<label
+							class="mb-2 block px-1 text-sm font-medium text-slate-700"
+							for="work-mode"
+						>
+							Modo de trabajo
+						</label>
+						<select
+							class="w-full appearance-none rounded-lg border border-slate-300 bg-white px-4 py-3 pr-10 text-slate-700 transition hover:cursor-pointer focus:ring-2 focus:ring-violet-400 focus:outline-none"
+							id="work-mode"
+							v-model="workMode"
+						>
+							<option value="">Todas las modalidades</option>
+							<option value="Presencial">Presencial</option>
+							<option value="Hibrido">Híbrido</option>
+							<option value="Remoto">Remoto</option>
+						</select>
+						<span
+							class="pointer-events-none absolute right-3 bottom-3 flex items-center"
+						>
+							<ArrowDown class="h-5 w-5 text-slate-400" />
+						</span>
+					</div>
+				</div>
 			</div>
 		</form>
 

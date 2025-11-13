@@ -17,10 +17,27 @@ interface dataInterface {
 
 export const useMatchJobsStore = defineStore('matchJobs', () => {
 	const matchJobsData = ref<dataInterface[] | null>(null);
+	const searchFilters = ref({
+		skills: '',
+		experience: '',
+		workMode: '',
+	});
 
 	function setJobs(data: dataInterface[]) {
 		matchJobsData.value = data;
 	}
 
-	return { matchJobsData, setJobs };
+	function setFilters(filters: { skills: string; experience: string; workMode: string }) {
+		searchFilters.value = filters;
+	}
+
+	function clearFilters() {
+		searchFilters.value = {
+			skills: '',
+			experience: '',
+			workMode: '',
+		};
+	}
+
+	return { matchJobsData, searchFilters, setJobs, setFilters, clearFilters };
 });
